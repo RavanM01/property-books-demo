@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property books demo</title>
+<meta name="claude:search" content="A working demo of a property management bookkeeping web app. Paste bank payments and it matches them to units, then calculates management fees, GST, manager splits, owner payouts, and owner and tenant statements. White screens with green accents and rounded controls with a rent roll grid, editable records and adjustable business rules. Similar to rent ledger or property accounting software.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:light-dark(#ffffff,#111a14);--ink:light-dark(#1f2b23,#eef0e6);--green:light-dark(#2e7d4f,#6cc58f);--deep:light-dark(#1d4d33,#18301f);--tint:light-dark(#e2eee2,#1d3326);--red:light-dark(#c2412d,#ff7d6a);--amber:light-dark(#9a6510,#f0b860);--grey:light-dark(#6b6a5f,#a7ab9d);--rule:light-dark(#e1e6e0,#2b3a30);--soft:light-dark(#f4f5f3,#19241d);--on:light-dark(#fff,#0f1a13);--head:light-dark(#1d4d33,#cfe8d6)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);color:var(--head)}h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px}h3{font-size:18px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:70ch}a{color:inherit}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(16px,4vw)}
+.muted{color:var(--grey)}.red{color:var(--red)}.small{font-size:14px}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border:2px solid var(--green);background:transparent;color:var(--green);font-weight:700;cursor:pointer;border-radius:12px;transition:background .15s,color .15s}.btn:hover{background:var(--tint)}
+.btn.p{background:var(--green);color:var(--on)}.btn.p:hover{background:var(--deep);border-color:var(--deep);color:#fff}.btn.r{background:var(--red);border-color:var(--red);color:#fff}.btn.s{min-height:36px;padding:0 12px;font-size:14px;border-width:1.5px;border-radius:10px}
+.btn:disabled{opacity:.4;cursor:default}
+input,select,textarea{min-height:44px;border:1px solid var(--rule);background:light-dark(#ffffff,#0f1712);padding:6px 12px;border-radius:10px;width:100%}input:hover,select:hover,textarea:hover{border-color:var(--green)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--grey)}label>input,label>select,label>textarea{margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--grey);font-weight:600;border-bottom:2px solid var(--deep);padding:6px 12px 6px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:8px 12px 8px 0;vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:700;border-top:2px solid var(--deep);border-bottom:0}
+.scroll{overflow-x:auto}pre{overflow-x:auto}code{overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border:1px solid var(--green);color:var(--green);background:var(--tint);border-radius:999px;white-space:nowrap}
+.tag.bad{background:var(--red);border-color:var(--red);color:#fff}.tag.warn{color:var(--amber);border-color:var(--amber);background:transparent}.tag.dim{border-color:var(--rule);color:var(--grey);background:transparent}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}.stack tfoot tr{border-top:2px solid var(--deep)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table'),h=t.tHead&&t.tHead.rows[0];c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+header.top{border-top:10px solid var(--green);padding-top:14px}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.brand b{color:var(--head);font-size:24px;font-stretch:112%;font-weight:800;letter-spacing:-.01em}
+.hbtns{display:flex;gap:8px}
+nav.nav{display:flex;gap:4px;overflow-x:auto;margin-top:14px;border-bottom:2px solid var(--rule);scrollbar-width:thin}
+nav.nav a{flex:none;text-decoration:none;padding:10px 12px;font-weight:600;font-size:15px;border-bottom:4px solid transparent;margin-bottom:-2px;min-height:44px;border-radius:10px 10px 0 0}nav.nav a:hover{background:var(--soft)}
+nav.nav a[aria-current=page]{border-bottom-color:var(--green);color:var(--green)}
+nav.nav span{flex:none;align-self:center;font-size:13px;color:var(--grey);padding:0 2px 0 14px}
+nav.nav span:first-child{padding-left:0}
+@media(min-width:900px){nav.nav{flex-wrap:wrap;overflow:visible}}
+</style>
+<header class="top wrap">
+  <div class="hrow">
+    <div class="brand"><b>Property books</b><span class="muted small">Working demo · all names, units and amounts are fictional</span></div>
+    <div class="hbtns"><button class="btn s" id="undo" data-act="undo" disabled>Undo</button><button class="btn s" id="reset" data-act="reset">Reset demo</button></div>
+  </div>
+  <nav class="nav" id="nav" aria-label="Screens">
+    <span>Monthly</span><a href="#overview">Overview</a><a href="#bank">Bank import</a><a href="#expenses">Expenses</a><a href="#payouts">Owner payouts</a><a href="#payout-log">Payout log</a>
+    <span>Reports</span><a href="#owner-statement">Owner statement</a><a href="#tenant-statement">Tenant statement</a><a href="#fee-split">Fee split</a>
+    <span>Records</span><a href="#leases">Leases</a><a href="#deposits">Deposits</a><a href="#adjustments">Adjustments</a><a href="#owner-fees">Owner fees</a><a href="#units">Units</a><a href="#owners">Owners</a><a href="#fee-types">Fee types</a><a href="#rules">Rules</a>
+  </nav>
+</header>
+
+<style>
+main{padding-block:28px 56px}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.head p{margin:8px 0 0}
+.pick{display:flex;flex-wrap:wrap;gap:12px}.pick label{min-width:180px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 48px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px;margin-top:24px}
+.kpi{border-top:4px solid var(--green);padding-top:10px}.kpi.hot{border-top-color:var(--red)}.kpi.hot b{color:var(--red)}
+.kpi b{display:block;font-size:clamp(30px,4vw,48px);font-stretch:112%;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpi span{display:block;color:var(--grey);font-size:14px;margin-top:6px}
+.roll{display:grid;gap:3px;font-size:13px}
+.roll .c{min-height:34px;display:flex;align-items:center;justify-content:center;font-weight:700;border:0;padding:0 4px;cursor:pointer;background:var(--tint);color:var(--head);font-size:13px;border-radius:8px}
+.roll .h{font-weight:600;color:var(--grey);display:flex;align-items:end;padding-bottom:2px}
+.roll .u{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.roll .Partial{background:transparent;color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}.roll .Unpaid{background:var(--red);color:#fff}
+.roll .Prepaid{background:var(--green);color:var(--on)}.roll .Vacant{background:transparent;box-shadow:inset 0 0 0 1px var(--grey);color:var(--grey)}.roll .Not{background:transparent;color:var(--rule);cursor:default}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:40px 48px;margin-top:48px}
+.bars .r{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.bars .t{height:18px;background:var(--soft);border-radius:999px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--green);border-radius:999px}.bars .t i.red{background:var(--deep)}.bars .t i.g{background:light-dark(#bfc8bd,#5d6a60)}
+.bars .t2{height:8px;margin-top:3px}
+.how{background:var(--soft);color:var(--ink);margin-top:56px;padding-block:40px;border-top:1px solid var(--rule)}
+.how .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:24px 32px;margin-top:20px}
+.how .steps div{border-top:3px solid var(--green);padding-top:10px}.how p{margin:0}.how h2{color:var(--head)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px 16px;align-items:end;padding:18px;background:var(--soft);margin-bottom:24px;border-radius:16px}
+.form .wide{grid-column:1/-1}.form .act{display:flex;gap:8px;flex-wrap:wrap}
+.stmt{border-top:8px solid var(--green);padding-top:16px;max-width:980px}
+.stmt .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 24px;margin-bottom:20px}
+.sum td:first-child{color:var(--ink)}.sum tr.tot td{font-weight:800;border-top:2px solid var(--deep);font-size:17px;color:var(--head)}
+.note{font-size:14px;color:var(--grey);margin-top:12px}
+.empty{padding:24px;background:var(--soft);border-radius:16px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap" id="main" tabindex="-1"><h1>Loading…</h1></main>
+
+<script>
+{
+// Property books calculation engine: same rules as the Excel workbook (v4).
+const r2 = x => { const n = Math.abs(x); const c = Math.round(Number((n * 100).toFixed(7))); return (x < 0 ? -c : c) / 100; };
+const fom = s => s ? s.slice(0, 7) : null;
+const addM = (m, k = 1) => { let y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + k; y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return `${y}-${String(mo + 1).padStart(2, '0')}`; };
+const dim = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+const N0 = v => +v || 0;
+
+function compute(S) {
+  const st = S.settings, g = N0(st.gst);
+  const months = [];
+  const rm = fom(st.reportDate);
+  for (let m = st.booksStart; m <= rm && months.length < 120; m = addM(m)) months.push(m);
+  const units = S.units, leases = S.leases;
+  const unitById = Object.fromEntries(units.map(u => [u.id, u]));
+  const feeType = Object.fromEntries(S.feeTypes.map(f => [f.name, f]));
+  const mgrShare = Object.fromEntries(S.managers.map(x => [x.name, x.share]));
+  const shareOf = u => u.shareOvr || mgrShare[u.mgr] || N0(st.mgrShare);
+
+  // bank rows: type, matched unit, rent month
+  const depKeys = new Set(S.deposits.map(x => x.recv + '|' + N0(x.amount)));
+  const bank = S.bank.map((b, i) => {
+    const amt = r2(N0(b.inAmt) - N0(b.outAmt));
+    let type = amt <= 0 ? 'Other' : depKeys.has(b.date + '|' + amt) ? 'Deposit' : 'Rent';
+    if (b.typeOvr) type = b.typeOvr;
+    const desc = (b.desc || '').toLowerCase();
+    let rt = 0, rp = 0;
+    leases.forEach((l, j) => {
+      if (l.tenant && desc.includes(l.tenant.toLowerCase())) rt = j + 1;
+      if (l.payer && desc.includes(l.payer.toLowerCase())) rp = j + 1;
+    });
+    const row = Math.max(rt, rp);
+    const matched = row ? leases[row - 1].unit : 'Unmatched';
+    const unit = b.unitOvr || matched;
+    const day = +(b.date || '0000-00-01').slice(8, 10);
+    const rentMonth = b.monthOvr || (day >= N0(st.earlyDay) ? addM(fom(b.date)) : fom(b.date));
+    const check = unit === 'Unmatched' && type === 'Rent' ? 'Check' : 'OK';
+    return { i, amt, type, matched, unit, rentMonth, check, leaseIdx: row - 1 };
+  });
+  const bankRent = {};
+  bank.forEach(b => { if (b.type === 'Rent' && b.unit !== 'Unmatched') { const k = b.unit + '|' + b.rentMonth; bankRent[k] = (bankRent[k] || 0) + b.amt; } });
+
+  const leaseFor = (uid, m) => {
+    const u = unitById[uid]; const mf = fom(u.start); let found = -1;
+    leases.forEach((l, j) => {
+      if (l.unit !== uid) return;
+      const s = fom(l.start) > mf ? fom(l.start) : mf;
+      const e = l.out ? fom(l.out) : '2099-12';
+      if (s <= m && m <= e) found = j;
+    });
+    return found;
+  };
+
+  const ledger = {}; // month -> unit -> row
+  months.forEach(m => ledger[m] = {});
+  for (const u of units) {
+    const mf = fom(u.start);
+    const op = N0(u.open);
+    const s = { R: Math.max(0, op), O: 0, K: 0, C: Math.max(0, -op) };
+    let owing = op;
+    for (const m of months) {
+      const li = m >= mf ? leaseFor(u.id, m) : -1;
+      const l = li >= 0 ? leases[li] : null;
+      const dm = dim(m);
+      let factor = 1;
+      if (l && st.prorate === 'Yes') {
+        const lastDay = `${m}-${String(dm).padStart(2, '0')}`;
+        const ed = l.out && l.out < lastDay ? +l.out.slice(8, 10) : dm;
+        const sd = fom(l.start) === m ? +l.start.slice(8, 10) : (l.start > `${m}-01` ? +l.start.slice(8, 10) : 1);
+        factor = (ed - sd + 1) / dm;
+      }
+      const rent = l ? r2(N0(l.rent) * factor) : 0;
+      const pet = l ? r2(N0(l.pet) * factor) : 0;
+      const othm = l ? r2(N0(l.other) * factor) : 0;
+      const adj = S.adjustments.filter(a => a.unit === u.id && fom(a.date) === m);
+      const chgO = adj.filter(a => a.kind === 'Charge' && (a.to || 'Owner') === 'Owner').reduce((t, a) => t + N0(a.amount), 0);
+      const chgK = adj.filter(a => a.kind === 'Charge' && (a.to || 'Owner') === 'Company').reduce((t, a) => t + N0(a.amount), 0);
+      const cash = adj.filter(a => a.kind === 'Payment').reduce((t, a) => t + N0(a.amount), 0);
+      const due = rent + pet + othm + chgO + chgK;
+      const bankAmt = bankRent[u.id + '|' + m] || 0;
+      const paid = bankAmt + cash;
+      owing += due - paid;
+      const jr = rent;
+      const jo = pet + (st.otherTo === 'Owner' ? othm : 0) + chgO;
+      const jk = (st.otherTo === 'Company' ? othm : 0) + chgK;
+      const avail = Math.max(0, paid) + s.C;
+      const aR = Math.min(avail, s.R);
+      const aO = Math.min(Math.max(0, avail - s.R), s.O);
+      const aK = Math.min(Math.max(0, avail - s.R - s.O), s.K);
+      let left = Math.max(0, avail - s.R - s.O - s.K);
+      const cR = Math.min(left, jr); left = Math.max(0, left - jr);
+      const cO = Math.min(left, jo); left = Math.max(0, left - jo);
+      const cK = Math.min(left, jk); left = Math.max(0, left - jk);
+      const nC = left, prevC = s.C;
+      s.R = s.R - aR + jr - cR; s.O = s.O - aO + jo - cO; s.K = s.K - aK + jk - cK; s.C = nC;
+      const applied = avail - nC;
+      const cu = Math.min(prevC, applied);
+      const cm = Math.max(0, nC - prevC + cu);
+      const oa = aR + cR + aO + cO;
+      const ra = aR + cR + (st.feeOnOther === 'Yes' ? aO + cO : 0);
+      let oapp = oa, ra2 = ra;
+      if (st.prepaidMode === 'All at once') { oapp = oa - Math.min(cu, oa) + cm; ra2 = ra - Math.min(cu, ra) + cm; }
+      const base = st.feeBasis === 'Collected rent' ? ra2 : jr + (st.feeOnOther === 'Yes' ? jo : 0);
+      const vac = !l && m >= mf ? N0(st.vacancyFee) : 0;
+      const fee = r2(base * N0(u.rate)) + vac;
+      const setup = m === mf ? N0(u.setup) : 0;
+      const ofs = S.ownerFees.filter(f => f.unit === u.id && fom(f.date) === m);
+      const ofee = ofs.reduce((t, f) => t + N0(f.amount), 0);
+      const sh = shareOf(u);
+      const ft = f => feeType[f.type] || { gst: 'Yes', who: 'Split like management fee' };
+      const ofeeG = ofs.reduce((t, f) => t + (ft(f).gst === 'Yes' ? r2(N0(f.amount) * g) : 0), 0);
+      const ofeeM = ofs.reduce((t, f) => t + r2(N0(f.amount) * (ft(f).who === 'Manager 100%' ? 1 : ft(f).who === 'Brokerage 100%' ? 0 : sh)), 0);
+      const gst = r2(fee * g) + r2(setup * g) + ofeeG;
+      const kinc = aK + cK;
+      const split = st.splitTenant === 'Yes';
+      const mgrAmt = r2(fee * sh) + setup + ofeeM + (split ? r2(kinc * sh) : 0);
+      const brkAmt = fee - r2(fee * sh) + ofee - ofeeM + kinc - (split ? r2(kinc * sh) : 0);
+      const ex = S.expenses.filter(e => e.unit === u.id && fom(e.date) === m).reduce((t, e) => t + N0(e.amount), 0);
+      let dep;
+      if (st.depositHolder === 'Owner') {
+        dep = S.deposits.filter(x => x.unit === u.id && fom(x.recv) === m).reduce((t, x) => t + N0(x.amount), 0)
+          - S.deposits.filter(x => x.unit === u.id && x.refund && x.out && fom(x.refund) === m).reduce((t, x) => t + N0(x.amount) - N0(x.ded), 0);
+      } else {
+        dep = S.deposits.filter(x => x.unit === u.id && x.out && fom(x.out) === m).reduce((t, x) => t + N0(x.ded), 0);
+      }
+      const onet = oapp - fee - gst - setup - ofee - ex + dep;
+      const status = m < mf ? 'Not managed' : owing > 0.005 ? (applied > 0.005 ? 'Partial' : 'Unpaid')
+        : (!l && due === 0 && paid === 0) ? 'Vacant' : owing < -0.005 ? 'Prepaid' : 'Paid';
+      ledger[m][u.id] = { m, unit: u.id, li, tenant: l ? l.tenant : '', rent, pet, othm, chg: chgO + chgK, due, bank: bankAmt, cash, paid,
+        bal: due - paid, owing, status, rate: N0(u.rate), base, fee, setup, ofee, gst, kinc, mgr: u.mgr, mgrAmt, brkAmt, exp: ex, dep, oapp, onet, nC };
+    }
+  }
+
+  // owner payouts
+  const factorOf = (o, u) => { const s2 = N0(u.s2), s3 = N0(u.s3); let f = 0; if (u.owner === o) f += 1 - s2 - s3; if (u.co2 === o) f += s2; if (u.co3 === o) f += s3; return f; };
+  const payouts = {}; months.forEach(m => payouts[m] = {});
+  for (const o of S.owners) {
+    let bal = N0(o.open);
+    for (const m of months) {
+      const c = {};
+      for (const k of ['oapp', 'fee', 'gst', 'setup', 'ofee', 'exp', 'dep']) c[k] = r2(units.reduce((t, u) => t + factorOf(o.name, u) * ledger[m][u.id][k], 0));
+      const J = c.oapp - c.fee - c.gst - c.setup - c.ofee - c.exp + c.dep;
+      const K = o.nonres === 'Yes' ? r2(N0(st.nrRate) * (o.nr6 === 'Yes' ? Math.max(0, J) : c.oapp)) : 0;
+      const L = J - K, M = bal, Nv = L + M, res = N0(o.reserve);
+      const send = Math.max(0, r2(Nv - res));
+      const logs = S.payLog.filter(p => p.month === m && p.owner === o.name);
+      const sent = logs.reduce((t, p) => t + N0(p.amount), 0);
+      const dateSent = logs.map(p => p.date).sort().pop() || '';
+      const T = Nv - sent;
+      bal = T;
+      const status = Nv < -0.005 ? (T < -0.005 ? 'Owner owes' : 'Settled') : send <= 0.005 ? (res > 0 ? 'Reserve only' : 'Nothing to send')
+        : sent >= send - 0.005 ? 'Paid' : sent > 0 ? 'Part sent' : 'To send';
+      payouts[m][o.name] = { m, owner: o.name, ...c, net: J, tax: K, netM: L, from: M, avail: Nv, reserve: res, send, sent, dateSent, still: Math.max(0, send - sent), after: T, status };
+    }
+  }
+  return { months, bank, ledger, payouts, leaseFor };
+}
+
+
+const SEED = {"settings":{"gst":0.05,"mgrShare":0.7,"feeBasis":"Collected rent","feeOnOther":"No","otherTo":"Owner","splitTenant":"No","vacancyFee":0,"prorate":"No","prepaidMode":"Month by month","depositHolder":"Company","nrRate":0.25,"alertDays":60,"earlyDay":25,"booksStart":"2026-09","reportDate":"2026-12-31"},"managers":[{"name":"Simran K.","share":0.7},{"name":"Daniel R.","share":0.75}],"owners":[{"name":"Alex Chen","email":"alex.chen@example.com","phone":"403-555-0101","method":"e-Transfer","open":0,"reserve":0,"nonres":"No","nr6":"No"},{"name":"Maria Lopez","email":"maria.lopez@example.com","phone":"403-555-0102","method":"e-Transfer","open":0,"reserve":0,"nonres":"No","nr6":"No"},{"name":"Bow Valley Holdings Ltd.","email":"accounts@bowvalley.example.com","phone":"403-555-0103","method":"e-Transfer","open":0,"reserve":500,"nonres":"No","nr6":"No"},{"name":"Sam Patel","email":"sam.patel@example.com","phone":"+44 20 5550 0104","method":"Wire","open":0,"reserve":0,"nonres":"Yes","nr6":"No"},{"name":"David Lopez","email":"david.lopez@example.com","phone":"403-555-0105","method":"e-Transfer","open":0,"reserve":0,"nonres":"No","nr6":"No"}],"feeTypes":[{"name":"Leasing fee (new tenant)","amount":500,"gst":"Yes","who":"Split like management fee"},{"name":"Lease renewal fee","amount":150,"gst":"Yes","who":"Manager 100%"},{"name":"Inspection fee","amount":75,"gst":"Yes","who":"Brokerage 100%"},{"name":"Advertising fee","amount":50,"gst":"Yes","who":"Brokerage 100%"}],"units":[{"id":"U01","addr":"101 Maple Ave SW","unit":"Main floor","type":"Single family","owner":"Alex Chen","mgr":"Simran K.","rate":0.08,"start":"2025-03-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U02","addr":"101 Maple Ave SW","unit":"Basement","type":"Basement suite","owner":"Alex Chen","mgr":"Simran K.","rate":0.08,"start":"2025-03-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U03","addr":"45 Prairie Rd NE","unit":"House","type":"Single family","owner":"Maria Lopez","mgr":"Daniel R.","rate":0.1,"start":"2024-10-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U04","addr":"220 Bow Tower","unit":"#1203","type":"Apartment","owner":"Bow Valley Holdings Ltd.","mgr":"Simran K.","rate":0.07,"start":"2025-06-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U05","addr":"220 Bow Tower","unit":"#1507","type":"Apartment","owner":"Bow Valley Holdings Ltd.","mgr":"Simran K.","rate":0.07,"start":"2025-06-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U06","addr":"220 Bow Tower","unit":"#0904","type":"Apartment","owner":"Bow Valley Holdings Ltd.","mgr":"Daniel R.","rate":0.07,"start":"2025-06-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U07","addr":"220 Bow Tower","unit":"#0602","type":"Apartment","owner":"Bow Valley Holdings Ltd.","mgr":"Daniel R.","rate":0.07,"start":"2025-06-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U08","addr":"78 Aspen Cres SW","unit":"House","type":"Single family","owner":"Sam Patel","mgr":"Daniel R.","rate":0.09,"start":"2025-09-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U09","addr":"12 Cedar Ln NW","unit":"Unit A","type":"Duplex","owner":"Sam Patel","mgr":"Simran K.","rate":0.09,"start":"2026-05-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U10","addr":"12 Cedar Ln NW","unit":"Unit B","type":"Duplex","owner":"Sam Patel","mgr":"Simran K.","rate":0.09,"start":"2026-05-01","setup":0,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U11","addr":"9 Spruce Ct SE","unit":"House","type":"Single family","owner":"Maria Lopez","mgr":"Daniel R.","rate":0.1,"start":"2026-02-01","setup":0,"open":0,"shareOvr":null,"co2":"David Lopez","s2":0.5,"co3":null,"s3":null},{"id":"U12","addr":"300 River Lofts","unit":"#210","type":"Apartment","owner":"Alex Chen","mgr":"Simran K.","rate":0.06,"start":"2026-10-01","setup":199,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null},{"id":"U13","addr":"18 Birch Pl SE","unit":"House","type":"Single family","owner":"Maria Lopez","mgr":"Daniel R.","rate":0.08,"start":"2026-12-01","setup":249,"open":0,"shareOvr":null,"co2":null,"s2":null,"co3":null,"s3":null}],"leases":[{"unit":"U01","tenant":"Jordan Blake","email":"jordan.b@example.com","payer":null,"rent":2200,"pet":0,"other":0,"start":"2026-03-01","end":"2027-02-28","out":null},{"unit":"U02","tenant":"Priya Nair","email":"priya.n@example.com","payer":null,"rent":1350,"pet":25,"other":0,"start":"2026-01-01","end":"2026-12-31","out":null},{"unit":"U03","tenant":"Taylor Brooks","email":"taylor.b@example.com","payer":null,"rent":1950,"pet":0,"other":0,"start":"2024-10-01","end":"2025-09-30","out":"2026-09-30"},{"unit":"U03","tenant":"Chris Morgan","email":"chris.m@example.com","payer":null,"rent":2000,"pet":50,"other":0,"start":"2026-10-01","end":"2027-09-30","out":null},{"unit":"U04","tenant":"Ahmed Hassan","email":"ahmed.h@example.com","payer":null,"rent":1800,"pet":0,"other":0,"start":"2026-06-01","end":"2027-05-31","out":null},{"unit":"U05","tenant":"Emily Carter","email":"emily.c@example.com","payer":null,"rent":1750,"pet":0,"other":40,"start":"2026-01-15","end":"2027-01-14","out":null},{"unit":"U06","tenant":"Lucas Silva","email":"lucas.s@example.com","payer":"Maria Silva","rent":1650,"pet":0,"other":0,"start":"2026-04-01","end":"2027-03-31","out":null},{"unit":"U07","tenant":"Nina Petrov","email":"nina.p@example.com","payer":null,"rent":1700,"pet":0,"other":0,"start":"2025-07-01","end":"2026-06-30","out":"2026-10-31"},{"unit":"U08","tenant":"Grace Kim","email":"grace.k@example.com","payer":null,"rent":2600,"pet":0,"other":0,"start":"2025-09-01","end":"2026-08-31","out":"2026-12-31"},{"unit":"U09","tenant":"Owen Wright","email":"owen.w@example.com","payer":null,"rent":1900,"pet":0,"other":0,"start":"2026-05-01","end":"2027-04-30","out":null},{"unit":"U10","tenant":"Fatima Ali","email":"fatima.a@example.com","payer":null,"rent":1850,"pet":35,"other":0,"start":"2026-07-01","end":"2027-06-30","out":null},{"unit":"U11","tenant":"Ben Thompson","email":"ben.t@example.com","payer":null,"rent":2300,"pet":0,"other":0,"start":"2026-02-01","end":"2027-01-31","out":null},{"unit":"U12","tenant":"Hannah Lee","email":"hannah.l@example.com","payer":null,"rent":1600,"pet":0,"other":0,"start":"2026-10-01","end":"2027-09-30","out":null},{"unit":"U07","tenant":"Sofia Ramirez","email":"sofia.r@example.com","payer":null,"rent":1750,"pet":0,"other":0,"start":"2026-12-15","end":"2027-11-30","out":null},{"unit":"U13","tenant":"Noah Williams","email":"noah.w@example.com","payer":"Birch Tech Inc.","rent":2100,"pet":0,"other":75,"start":"2026-12-01","end":"2027-11-30","out":null}],"deposits":[{"unit":"U01","tenant":"Jordan Blake","type":"Security","amount":2200,"recv":"2026-02-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U02","tenant":"Priya Nair","type":"Security","amount":1350,"recv":"2025-12-20","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U03","tenant":"Taylor Brooks","type":"Security","amount":1950,"recv":"2024-09-25","out":"2026-09-30","ded":400,"notes":"Wall repair and paint","refund":"2026-10-10"},{"unit":"U03","tenant":"Chris Morgan","type":"Security","amount":2000,"recv":"2026-09-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U04","tenant":"Ahmed Hassan","type":"Security","amount":1800,"recv":"2026-05-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U05","tenant":"Emily Carter","type":"Security","amount":1750,"recv":"2026-01-10","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U06","tenant":"Lucas Silva","type":"Security","amount":1650,"recv":"2026-03-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U07","tenant":"Nina Petrov","type":"Security","amount":1700,"recv":"2025-06-25","out":"2026-10-31","ded":250,"notes":"Carpet cleaning","refund":null},{"unit":"U08","tenant":"Grace Kim","type":"Security","amount":2600,"recv":"2025-08-25","out":"2026-12-31","ded":300,"notes":"Carpet replacement","refund":null},{"unit":"U09","tenant":"Owen Wright","type":"Security","amount":1900,"recv":"2026-04-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U10","tenant":"Fatima Ali","type":"Security","amount":1850,"recv":"2026-06-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U10","tenant":"Fatima Ali","type":"Pet","amount":300,"recv":"2026-06-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U11","tenant":"Ben Thompson","type":"Security","amount":2300,"recv":"2026-01-25","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U12","tenant":"Hannah Lee","type":"Security","amount":1600,"recv":"2026-09-28","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U07","tenant":"Sofia Ramirez","type":"Security","amount":1750,"recv":"2026-11-27","out":null,"ded":null,"notes":null,"refund":null},{"unit":"U13","tenant":"Noah Williams","type":"Security","amount":2100,"recv":"2026-11-29","out":null,"ded":null,"notes":null,"refund":null}],"bank":[{"date":"2026-09-01","desc":"INTERAC E-TRANSFER - AHMED HASSAN","inAmt":1800,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-01","desc":"INTERAC E-TRANSFER - GRACE KIM","inAmt":2600,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-02","desc":"INTERAC E-TRANSFER - EMILY CARTER","inAmt":1790,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-02","desc":"INTERAC E-TRANSFER - JORDAN BLAKE","inAmt":2200,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-02","desc":"INTERAC E-TRANSFER - OWEN WRIGHT","inAmt":1900,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-03","desc":"INTERAC E-TRANSFER - FATIMA ALI","inAmt":1885,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-03","desc":"INTERAC E-TRANSFER - LUCAS SILVA","inAmt":1650,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-03","desc":"INTERAC E-TRANSFER - PRIYA NAIR","inAmt":1375,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-04","desc":"INTERAC E-TRANSFER - BEN THOMPSON","inAmt":2300,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-04","desc":"INTERAC E-TRANSFER - NINA PETROV","inAmt":1700,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-04","desc":"INTERAC E-TRANSFER - TAYLOR BROOKS","inAmt":1950,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-25","desc":"INTERAC E-TRANSFER - CHRIS MORGAN","inAmt":2000,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-09-28","desc":"INTERAC E-TRANSFER - HANNAH LEE","inAmt":1600,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-01","desc":"INTERAC E-TRANSFER - AHMED HASSAN","inAmt":1800,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-01","desc":"INTERAC E-TRANSFER - GRACE KIM","inAmt":2600,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-01","desc":"INTERAC E-TRANSFER - HANNAH LEE","inAmt":1600,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-01","desc":"INTERAC E-TRANSFER - PRIYA NAIR","inAmt":1000,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-02","desc":"INTERAC E-TRANSFER - EMILY CARTER","inAmt":1790,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-02","desc":"INTERAC E-TRANSFER - JORDAN BLAKE","inAmt":2200,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-02","desc":"INTERAC E-TRANSFER - OWEN WRIGHT","inAmt":1900,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-03","desc":"INTERAC E-TRANSFER - FATIMA ALI","inAmt":1885,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-03","desc":"INTERAC E-TRANSFER - MARIA SILVA","inAmt":1650,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-04","desc":"INTERAC E-TRANSFER - BEN THOMPSON","inAmt":2300,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-04","desc":"INTERAC E-TRANSFER - CHRIS MORGAN","inAmt":2050,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-04","desc":"INTERAC E-TRANSFER - NINA PETROV","inAmt":1700,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-15","desc":"INTERAC E-TRANSFER - PRIYA NAIR","inAmt":375,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-10-28","desc":"INTERAC E-TRANSFER - JORDAN BLAKE","inAmt":2200,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-01","desc":"INTERAC E-TRANSFER - GRACE KIM","inAmt":2600,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-01","desc":"INTERAC E-TRANSFER - HANNAH LEE","inAmt":1600,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-02","desc":"INTERAC E-TRANSFER - EMILY CARTER","inAmt":1790,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-02","desc":"INTERAC E-TRANSFER - OWEN WRIGHT","inAmt":1900,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-03","desc":"INTERAC E-TRANSFER - AHMED HASSAN","inAmt":1200,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-03","desc":"INTERAC E-TRANSFER - FATIMA ALI","inAmt":1885,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-03","desc":"INTERAC E-TRANSFER - PRIYA NAIR","inAmt":1375,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-04","desc":"INTERAC E-TRANSFER - BEN THOMPSON","inAmt":2300,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-04","desc":"INTERAC E-TRANSFER - CHRIS MORGAN","inAmt":2050,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-12","desc":"BILL PAYMENT - CALGARY PLUMBING CO.","inAmt":null,"outAmt":520,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-18","desc":"INTERAC E-TRANSFER - J SMITH","inAmt":150,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-27","desc":"INTERAC E-TRANSFER - SOFIA RAMIREZ","inAmt":1750,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-11-29","desc":"INTERAC E-TRANSFER - BIRCH TECH INC.","inAmt":2100,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-01","desc":"INTERAC E-TRANSFER - JORDAN BLAKE","inAmt":2200,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-01","desc":"INTERAC E-TRANSFER - GRACE KIM","inAmt":2600,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-02","desc":"INTERAC E-TRANSFER - AHMED HASSAN","inAmt":2400,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-02","desc":"INTERAC E-TRANSFER - EMILY CARTER","inAmt":1790,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-02","desc":"INTERAC E-TRANSFER - OWEN WRIGHT","inAmt":1900,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-03","desc":"INTERAC E-TRANSFER - BIRCH TECH INC.","inAmt":6525,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-03","desc":"INTERAC E-TRANSFER - FATIMA ALI","inAmt":1945,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-03","desc":"INTERAC E-TRANSFER - PRIYA NAIR","inAmt":1375,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-04","desc":"INTERAC E-TRANSFER - BEN THOMPSON","inAmt":2300,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-04","desc":"INTERAC E-TRANSFER - CHRIS MORGAN","inAmt":2050,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-04","desc":"INTERAC E-TRANSFER - SOFIA RAMIREZ","inAmt":1750,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-05","desc":"INTERAC E-TRANSFER - HANNAH LEE","inAmt":1000,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-08","desc":"INTERAC E-TRANSFER - MARIA SILVA","inAmt":1650,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-10","desc":"E-TRANSFER SENT - ALEX CHEN","inAmt":null,"outAmt":4618.5,"unitOvr":null,"monthOvr":null,"typeOvr":null},{"date":"2026-12-28","desc":"INTERAC E-TRANSFER - OWEN WRIGHT","inAmt":1900,"outAmt":null,"unitOvr":null,"monthOvr":null,"typeOvr":null}],"adjustments":[{"date":"2026-10-12","unit":"U10","kind":"Charge","amount":60,"to":"Owner","note":"Lost key replacement (charged to tenant)"},{"date":"2026-11-20","unit":"U06","kind":"Payment","amount":500,"to":null,"note":"Cash payment, receipt #0042"},{"date":"2026-12-02","unit":"U06","kind":"Charge","amount":50,"to":"Company","note":"Late fee for November"},{"date":"2026-12-06","unit":"U06","kind":"Payment","amount":1150,"to":null,"note":"Cash, receipt #0043"}],"ownerFees":[{"date":"2026-11-15","unit":"U02","type":"Lease renewal fee","amount":150,"note":"Priya Nair renewal for 2027"},{"date":"2026-12-01","unit":"U07","type":"Leasing fee (new tenant)","amount":500,"note":"Sofia Ramirez placed"},{"date":"2026-12-31","unit":"U08","type":"Inspection fee","amount":75,"note":"Move-out inspection"}],"expenses":[{"date":"2026-09-12","unit":"U01","vendor":"Calgary Plumbing Co.","desc":"Kitchen sink leak repair","cat":"Plumbing","amount":285,"inv":"INV-1042"},{"date":"2026-10-03","unit":"U03","vendor":"Safe Home Services","desc":"Smoke detector replacement","cat":"Maintenance","amount":95,"inv":"SH-2231"},{"date":"2026-10-18","unit":"U08","vendor":"AllCity Electric","desc":"Furnace igniter replacement","cat":"HVAC","amount":410,"inv":"AC-778"},{"date":"2026-11-07","unit":"U05","vendor":"Calgary Plumbing Co.","desc":"Toilet replacement","cat":"Plumbing","amount":520,"inv":"INV-1107"},{"date":"2026-11-14","unit":"U07","vendor":"Fresh Start Cleaning","desc":"Unit turnover cleaning","cat":"Cleaning","amount":250,"inv":"FS-0915"},{"date":"2026-11-20","unit":"U11","vendor":"Green Yard Services","desc":"Fall yard cleanup","cat":"Landscaping","amount":180,"inv":"GY-332"},{"date":"2026-12-09","unit":"U04","vendor":"Appliance Pros","desc":"Dishwasher repair","cat":"Appliance","amount":380,"inv":"AP-5521"},{"date":"2026-12-14","unit":"U09","vendor":"AllCity Electric","desc":"Furnace service","cat":"HVAC","amount":260,"inv":"AC-801"},{"date":"2026-12-20","unit":"U08","vendor":"Fresh Start Cleaning","desc":"Move-out cleaning","cat":"Cleaning","amount":275,"inv":"FS-0962"}],"payLog":[{"date":"2026-09-10","month":"2026-09","owner":"Alex Chen","amount":2991.8,"ref":"ET-0901","note":null},{"date":"2026-10-10","month":"2026-10","owner":"Alex Chen","amount":4567.05,"ref":"ET-1001","note":null},{"date":"2026-09-10","month":"2026-09","owner":"Maria Lopez","amount":3174.5,"ref":"ET-0902","note":null},{"date":"2026-10-10","month":"2026-10","owner":"Maria Lopez","amount":2774.25,"ref":"ET-1002","note":null},{"date":"2026-09-10","month":"2026-09","owner":"Bow Valley Holdings Ltd.","amount":5932.84,"ref":"ET-0903","note":null},{"date":"2026-10-10","month":"2026-10","owner":"Bow Valley Holdings Ltd.","amount":6682.84,"ref":"ET-1003","note":null},{"date":"2026-09-10","month":"2026-09","owner":"Sam Patel","amount":4188.67,"ref":"ET-0904","note":null},{"date":"2026-10-10","month":"2026-10","owner":"Sam Patel","amount":3778.67,"ref":"ET-1004","note":null},{"date":"2026-09-10","month":"2026-09","owner":"David Lopez","amount":1029.25,"ref":"ET-0905","note":null},{"date":"2026-10-10","month":"2026-10","owner":"David Lopez","amount":1029.25,"ref":"ET-1005","note":null},{"date":"2026-12-10","month":"2026-11","owner":"Alex Chen","amount":4618.5,"ref":"ET-1101","note":null},{"date":"2026-12-10","month":"2026-11","owner":"Maria Lopez","amount":2779.25,"ref":"ET-1102","note":null},{"date":"2026-12-10","month":"2026-11","owner":"Bow Valley Holdings Ltd.","amount":2466.42,"ref":"ET-1103","note":null},{"date":"2026-12-10","month":"2026-11","owner":"Sam Patel","amount":4191.04,"ref":"WIRE-1104","note":null},{"date":"2026-12-10","month":"2026-11","owner":"David Lopez","amount":939.25,"ref":"ET-1105","note":null}]};
+const KEY = 'property-books-demo-v1';
+const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CATS = ['Plumbing','Electrical','HVAC','Appliance','Maintenance','Cleaning','Landscaping','Other'];
+const WHO = ['Split like management fee','Manager 100%','Brokerage 100%'];
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cad = new Intl.NumberFormat('en-CA', {style:'currency', currency:'CAD'});
+const cad0 = new Intl.NumberFormat('en-CA', {style:'currency', currency:'CAD', maximumFractionDigits:0, minimumFractionDigits:0});
+const fmt = v => cad.format(Math.abs(v) < 0.005 ? 0 : v);
+const fmt0 = v => cad0.format(Math.abs(v) < 0.5 ? 0 : v);
+const pct = v => (v === null || v === undefined || v === '') ? '' : (Math.round(v * 10000) / 100) + '%';
+const mName = m => m ? MN[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) : '';
+const mShort = m => m ? MN[+m.slice(5, 7) - 1].slice(0, 3) + ' ' + m.slice(0, 4) : '';
+const dFmt = d => d ? MN[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + (+d.slice(8, 10)) + ', ' + d.slice(0, 4) : '';
+const sum = (a, k) => a.reduce((t, r) => t + (typeof k === 'function' ? k(r) : N0(r[k])), 0);
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
+
+let S, R, hist = [], ui = {month: null, owner: null, lease: null, bankMonth: 'all', edit: null, resetArm: false};
+function load() { try { const t = localStorage.getItem(KEY); if (t) return JSON.parse(t); } catch (e) {} return clone(SEED); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function recalc() { R = compute(S); save(); render(); }
+function change(fn) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); fn(S); recalc(); }
+const COPY = {};
+
+const unitOf = id => S.units.find(u => u.id === id);
+const ownerOf = n => S.owners.find(o => o.name === n);
+const curMonth = () => R.months.includes(ui.month) ? ui.month : R.months[R.months.length - 1] || null;
+const factorOf = (o, u) => { const s2 = N0(u.s2), s3 = N0(u.s3); let f = 0; if (u.owner === o) f += 1 - s2 - s3; if (u.co2 === o) f += s2; if (u.co3 === o) f += s3; return f; };
+const unitLabel = u => u ? `${u.addr}, ${u.unit}` : '';
+function leaseInfo(l) {
+  const u = unitOf(l.unit), rd = S.settings.reportDate, rm = fom(rd);
+  const mf = u ? fom(u.start) : fom(l.start);
+  const bs = fom(l.start) > mf ? fom(l.start) : mf, be = l.out ? fom(l.out) : '2099-12';
+  const status = bs > rm ? 'Upcoming' : be < rm ? 'Past' : 'Current';
+  const days = status === 'Current' && l.end ? Math.round((Date.parse(l.end) - Date.parse(rd)) / 864e5) : null;
+  const alert = days === null ? '' : days < 0 ? 'Expired' : days <= N0(S.settings.alertDays) ? 'Renew soon' : 'OK';
+  const overlap = S.leases.filter(o => { if (o.unit !== l.unit) return false; const s = fom(o.start) > mf ? fom(o.start) : mf, e = o.out ? fom(o.out) : '2099-12'; return s <= be && e >= bs; }).length > 1;
+  return {status, days, alert, overlap};
+}
+const depStatus = x => !x.out ? 'Held' : !x.refund ? 'Refund due' : 'Refunded';
+const tagFor = s => {
+  const bad = ['Unpaid', 'Check', 'Owner owes', 'Expired', 'Overlap'], warn = ['Partial', 'To send', 'Part sent', 'Renew soon', 'Refund due', 'Upcoming'], dim = ['Vacant', 'Not managed', 'Past', 'Nothing to send', 'Refunded', 'OK', 'Other', 'Deposit', 'Settled'];
+  return `<span class="tag ${bad.includes(s) ? 'bad' : warn.includes(s) ? 'warn' : dim.includes(s) ? 'dim' : ''}">${esc(s)}</span>`;
+};
+const monthSelect = (id, val, label = 'Month') => `<label>${label}<select id="${id}" data-ch="month">${R.months.slice().reverse().map(m => `<option value="${m}"${m === val ? ' selected' : ''}>${mName(m)}</option>`).join('')}</select></label>`;
+const noMonths = () => `<div class="empty"><h2>No months to show</h2><p>The demo date is before the books start. Change them in <a href="#rules">Rules</a>.</p></div>`;
+const checks = () => R.bank.filter(b => b.check === 'Check').length + S.leases.filter(l => leaseInfo(l).overlap).length;
+
+// ---------------------------------------------------------------- Overview
+function vOverview() {
+  const m = curMonth(); if (!m) return noMonths();
+  const L = S.units.map(u => R.ledger[m][u.id]), P = S.owners.map(o => R.payouts[m][o.name]);
+  const due = sum(L, 'due'), paid = sum(L, 'paid'), owers = L.filter(r => r.owing > 0.005), owing = sum(owers, 'owing');
+  const still = sum(P, 'still'), nSend = P.filter(p => p.still > 0.005).length, held = sum(L, 'nC'), ck = checks();
+  const title = still > 0.005 ? `${fmt0(still)} still to send to ${nSend} owner${nSend > 1 ? 's' : ''}` : `All owners paid for ${MN[+m.slice(5) - 1]}`;
+  const sub = `${mName(m)}: ${fmt0(paid)} received against ${fmt0(due)} billed${held > 0.005 ? `, of which ${fmt0(held)} is rent paid ahead` : ''}.`;
+  const kp = [
+    [fmt0(due), 'Rent and charges billed', false],
+    [fmt0(paid), 'Received from tenants', false],
+    [fmt0(owing), `Owed by ${owers.length} tenant${owers.length === 1 ? '' : 's'}`, owing > 0.005],
+    [String(ck), ck === 1 ? 'Bank row or lease to check' : 'Bank rows or leases to check', ck > 0],
+  ];
+  // rent roll
+  const ms = R.months.slice(-6);
+  const short = {Paid: 'Paid', Partial: 'Part', Unpaid: 'Unpaid', Prepaid: 'Ahead', Vacant: 'Empty', 'Not managed': ''};
+  const roll = `<div class="roll" style="grid-template-columns:minmax(0,1.6fr) repeat(${ms.length},minmax(0,1fr))">
+    <div class="h">Unit</div>${ms.map(x => `<div class="h">${MN[+x.slice(5) - 1].slice(0, 3)}</div>`).join('')}
+    ${S.units.map(u => `<div class="u" title="${esc(unitLabel(u))}"><b>${esc(u.id)}</b><span class="muted">${esc((R.ledger[m][u.id] || {}).tenant || 'empty')}</span></div>` + ms.map(x => {
+      const r = R.ledger[x][u.id];
+      const cls = r.status === 'Not managed' ? 'Not' : r.status;
+      const tip = `${u.id} ${mName(x)}: ${r.status}${r.owing > 0.005 ? ', owes ' + fmt(r.owing) : r.owing < -0.005 ? ', credit ' + fmt(-r.owing) : ''}`;
+      return r.li >= 0 ? `<button class="c ${cls}" data-act="tenant" data-li="${r.li}" title="${esc(tip)}" aria-label="${esc(tip)}">${short[r.status]}</button>` : `<div class="c ${cls}" title="${esc(tip)}">${short[r.status] || ''}</div>`;
+    }).join('')).join('')}</div>`;
+  // where the money goes
+  const parts = [['Paid out to owners', sum(L, 'onet'), ''], ['Management fees', sum(L, 'fee'), 'red'], ['Setup and owner fees', sum(L, r => r.setup + r.ofee), 'red'], ['GST', sum(L, 'gst'), 'g'], ['Repairs and invoices', sum(L, 'exp'), 'g']];
+  const tot = sum(L, r => r.oapp + r.dep), okFlow = parts.every(p => p[1] > -0.005) && tot > 0;
+  const flow = okFlow ? parts.map(p => `<div class="r"><span>${p[0]}</span><div class="t"><i class="${p[2]}" style="width:${(p[1] / tot * 100).toFixed(1)}%"></i></div><span class="n">${fmt0(p[1])}</span></div>`).join('') : `<p class="muted">Expenses are larger than the rent this month, so some owners end the month owing.</p>`;
+  const mx = Math.max(1, ...R.months.map(x => Math.max(sum(Object.values(R.ledger[x]), 'due'), sum(Object.values(R.ledger[x]), 'paid'))));
+  const trend = R.months.slice(-12).map(x => { const LL = Object.values(R.ledger[x]), d = sum(LL, 'due'), p = sum(LL, 'paid'); return `<div class="r"><span>${mShort(x)}</span><div><div class="t" title="Billed"><i class="g" style="width:${(d / mx * 100).toFixed(1)}%"></i></div><div class="t t2" title="Received"><i style="width:${(p / mx * 100).toFixed(1)}%"></i></div></div><span class="n small">${fmt0(d)}<br><b>${fmt0(p)}</b></span></div>`; }).join('');
+  // attention lists
+  const owRows = owers.map(r => {
+    const l = S.leases[r.li], id = 'rem' + r.unit;
+    const first = (r.tenant || '').split(' ')[0];
+    COPY[id] = `Hi ${first}, a friendly reminder that ${fmt(r.owing)} is owing on your rent as of ${mName(m)}. Please send it by e-Transfer. Thank you!`;
+    return `<tr><td>${esc(r.unit)}</td><td>${r.tenant ? `<a href="#tenant-statement" data-act="tenant" data-li="${r.li}">${esc(r.tenant)}</a>` : 'No current tenant'}</td><td class="n">${fmt(r.owing)}</td><td>${tagFor(r.status)}</td><td>${l && l.email ? `<button class="btn s" data-act="copy" data-id="${id}">Copy reminder</button>` : ''}</td></tr>`;
+  }).join('');
+  const bankChecks = R.bank.filter(b => b.check === 'Check').map(b => { const x = S.bank[b.i]; return `<li><a href="#bank">${esc(dFmt(x.date))} · ${esc(x.desc)} · ${fmt(b.amt)}</a></li>`; }).join('');
+  const ending = S.leases.map((l, i) => ({l, i, x: leaseInfo(l)})).filter(o => o.x.alert === 'Renew soon' || o.x.alert === 'Expired').map(o => `<li>${esc(o.l.unit)} · ${esc(o.l.tenant)} · ends ${esc(dFmt(o.l.end))} ${tagFor(o.x.alert)}</li>`).join('');
+  const refunds = S.deposits.filter(x => depStatus(x) === 'Refund due').map(x => `<li>${esc(x.unit)} · ${esc(x.tenant)} · refund ${fmt(N0(x.amount) - N0(x.ded))} (moved out ${esc(dFmt(x.out))})</li>`).join('');
+  return `<div class="hero">
+    <div>
+      <div class="head" style="margin:0"><div class="pick">${monthSelect('m', m)}</div></div>
+      <h1 style="margin-top:20px">${title}</h1>
+      <p style="margin-top:12px">${sub} <a href="#payouts">Open owner payouts</a></p>
+      <div class="kpis">${kp.map(k => `<div class="kpi${k[2] ? ' hot' : ''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
+    </div>
+    <div><h3>Rent roll, last ${ms.length} month${ms.length > 1 ? 's' : ''}</h3>${roll}
+      <p class="note">Red outline = part paid, red = unpaid, dark green = paid ahead. Click a cell for that tenant's statement.</p></div>
+  </div>
+  <div class="cols">
+    <section><h2>Where ${MN[+m.slice(5) - 1]}'s rent goes</h2><div class="bars">${flow}</div><p class="note">Out of ${fmt(tot)} received for owners, after fees, GST and invoices.</p></section>
+    <section><h2>Billed and received by month</h2><div class="bars">${trend}</div><p class="note">Gray = billed, green = received. Months with prepaid rent run above the bill.</p></section>
+  </div>
+  <div class="cols">
+    <section><h2>Tenants owing</h2>${owRows ? `<div><table class="stack"><thead><tr><th>Unit</th><th>Tenant</th><th class="n">Owing</th><th>Status</th><th></th></tr></thead><tbody>${owRows}</tbody></table></div>` : '<p>Nobody owes rent this month.</p>'}</section>
+    <section><h2>Needs attention</h2>
+      <h3>Bank rows with no unit</h3>${bankChecks ? `<ul>${bankChecks}</ul>` : '<p class="muted">None.</p>'}
+      <h3>Leases ending within ${N0(S.settings.alertDays)} days</h3>${ending ? `<ul>${ending}</ul>` : '<p class="muted">None.</p>'}
+      <h3>Deposit refunds due</h3>${refunds ? `<ul>${refunds}</ul>` : '<p class="muted">None.</p>'}
+    </section>
+  </div>`;
+}
+const HOW = `<section class="how"><div class="wrap">
+  <h2>How it works</h2><p class="muted">The same rules as the Excel version this demo comes from, checked against an independent model in six rule combinations with no differences.</p>
+  <div class="steps">
+    <div><h3>Paste bank lines</h3><p class="muted">Each e-Transfer is matched to a unit by the tenant's or payer's name. Deposits are recognised by date and amount.</p></div>
+    <div><h3>Oldest debt first</h3><p class="muted">Payments clear the oldest month first: rent, then owner charges, then company charges. The rest is held as prepaid credit.</p></div>
+    <div><h3>Fees, GST and splits</h3><p class="muted">Management fee on rent actually received, each unit at its own rate, GST on fees, manager and brokerage shares.</p></div>
+    <div><h3>Payouts and statements</h3><p class="muted">Owner payouts after repairs, reserves and non-resident tax, with owner and tenant statements ready to send.</p></div>
+  </div></div></section>`;
+
+// ---------------------------------------------------------------- Bank import
+function vBank() {
+  const sel = ui.bankMonth;
+  let rows = R.bank.slice().sort((a, b) => (S.bank[b.i].date || '').localeCompare(S.bank[a.i].date || '') || b.i - a.i);
+  if (sel === 'check') rows = rows.filter(b => b.check === 'Check'); else if (sel !== 'all') rows = rows.filter(b => b.rentMonth === sel || fom(S.bank[b.i].date) === sel);
+  const units = S.units.map(u => u.id);
+  const body = rows.map(b => {
+    const x = S.bank[b.i];
+    const unitCell = b.type !== 'Rent' ? '<span class="muted">—</span>' : b.check === 'Check' || x.unitOvr
+      ? `<select aria-label="Unit for this payment" data-ch="bankUnit" data-i="${b.i}" style="min-width:110px"><option value="">${b.matched === 'Unmatched' ? 'Pick unit' : 'Auto: ' + esc(b.matched)}</option>${units.map(u => `<option${x.unitOvr === u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select>`
+      : esc(b.unit);
+    return `<tr><td>${esc(dFmt(x.date))}</td><td>${esc(x.desc)}</td><td class="n">${fmt(b.amt)}</td><td>${tagFor(b.type)}</td><td>${unitCell}</td><td>${b.type === 'Rent' ? mShort(b.rentMonth) : ''}</td><td>${tagFor(b.check)}</td>
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap">${b.check === 'Check' ? `<button class="btn s" data-act="notrent" data-i="${b.i}">Not rent</button>` : x.typeOvr ? `<button class="btn s" data-act="isrent" data-i="${b.i}">Undo not rent</button>` : ''}<button class="btn s" data-act="del" data-t="bank" data-i="${b.i}" aria-label="Delete row">Delete</button></div></td></tr>`;
+  }).join('');
+  return `<div class="head"><div><h1>Bank import</h1><p>Paste lines from the bank and each payment finds its unit and month. Payments on or after day ${N0(S.settings.earlyDay)} count as next month's rent.</p></div>
+    <label style="min-width:220px">Show<select id="bm" data-ch="bankMonth"><option value="all">All rows</option><option value="check"${sel === 'check' ? ' selected' : ''}>Only rows to check</option>${R.months.slice().reverse().map(m => `<option value="${m}"${sel === m ? ' selected' : ''}>${mName(m)}</option>`).join('')}</select></label></div>
+  <form class="form" data-form="bankAdd">
+    <label>Date<input type="date" id="b_date" name="date" required value="${esc(S.settings.reportDate)}"></label>
+    <label class="wide" style="grid-column:span 2">Description<input id="b_desc" name="desc" required placeholder="INTERAC E-TRANSFER - LUCAS SILVA"></label>
+    <label>Money in<input type="number" step="0.01" id="b_in" name="inAmt" placeholder="0.00"></label>
+    <label>Money out<input type="number" step="0.01" id="b_out" name="outAmt" placeholder="0.00"></label>
+    <div class="act"><button class="btn p">Add payment</button></div>
+  </form>
+  <details style="margin:-8px 0 24px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>Paste many lines at once</b></summary>
+    <form data-form="bankPaste" style="margin-top:8px">
+      <label>One payment per line: date, description, amount (tab or comma separated, negative = money out)<textarea id="b_paste" name="paste" rows="4" placeholder="2026-12-20, INTERAC E-TRANSFER - LUCAS SILVA, 50"></textarea></label>
+      <div style="margin-top:8px"><button class="btn">Add lines</button> <span id="pasteMsg" class="muted small" role="status"></span></div>
+    </form></details>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th><th>Type</th><th>Unit</th><th>Rent month</th><th>Check</th><th></th></tr></thead><tbody>${body || '<tr><td colspan="8">No rows.</td></tr>'}</tbody></table></div>`;
+}
+
+// ---------------------------------------------------------------- Owner payouts
+function vPayouts() {
+  const m = curMonth(); if (!m) return noMonths();
+  const P = S.owners.map(o => R.payouts[m][o.name]);
+  const body = P.map(p => `<tr><td><a href="#owner-statement" data-act="owner" data-o="${esc(p.owner)}">${esc(p.owner)}</a></td><td class="n">${fmt(p.oapp)}</td><td class="n">${fmt(-(p.fee + p.gst + p.setup + p.ofee))}</td><td class="n">${fmt(-p.exp)}</td><td class="n">${fmt(p.dep)}</td><td class="n">${fmt(-p.tax)}</td><td class="n">${fmt(p.from)}</td><td class="n">${fmt(-p.reserve)}</td><td class="n"><b>${fmt(p.send)}</b></td><td class="n">${fmt(p.sent)}</td><td>${tagFor(p.status)}</td>
+    <td>${p.still > 0.005 ? `<button class="btn s p" data-act="recpay" data-o="${esc(p.owner)}">Record ${fmt(p.still)}</button>` : ''}</td></tr>`).join('');
+  const t = k => fmt(sum(P, k));
+  return `<div class="head"><div><h1>Owner payouts</h1><p>What to e-Transfer each owner: rent received, minus fees and GST, invoices, non-resident tax and the repair reserve, plus any balance carried from last month.</p></div><div class="pick">${monthSelect('m', m)}</div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Owner</th><th class="n">Rent received</th><th class="n">Fees and GST</th><th class="n">Invoices</th><th class="n">Deposit items</th><th class="n">Non-resident tax</th><th class="n">Carried in</th><th class="n">Reserve</th><th class="n">To send</th><th class="n">Sent</th><th>Status</th><th></th></tr></thead>
+  <tbody>${body}</tbody><tfoot><tr><td>Total</td><td class="n">${t('oapp')}</td><td class="n">${fmt(-sum(P, p => p.fee + p.gst + p.setup + p.ofee))}</td><td class="n">${fmt(-sum(P, 'exp'))}</td><td class="n">${t('dep')}</td><td class="n">${fmt(-sum(P, 'tax'))}</td><td class="n">${t('from')}</td><td class="n">${fmt(-sum(P, 'reserve'))}</td><td class="n">${t('send')}</td><td class="n">${t('sent')}</td><td></td><td></td></tr></tfoot></table></div>
+  <p class="note">The reserve is held once and stays in hand; a negative balance is paid back from the next month's rent. "Record" adds the payment to the <a href="#payout-log">payout log</a> with today's date.</p>`;
+}
+
+// ---------------------------------------------------------------- Owner statement
+function vOwnerStmt() {
+  const m = curMonth(); if (!m) return noMonths();
+  const o = ownerOf(ui.owner) || S.owners[0]; if (!o) return '<p>No owners yet.</p>';
+  const p = R.payouts[m][o.name];
+  const us = S.units.filter(u => factorOf(o.name, u) > 0);
+  const rent = us.map(u => { const r = R.ledger[m][u.id], f = factorOf(o.name, u); return `<tr><td><b>${esc(u.id)}</b> ${esc(unitLabel(u))}</td><td>${esc(r.tenant || 'Vacant')}</td><td class="n">${pct(f)}</td><td class="n">${fmt(r.due)}</td><td class="n">${fmt(r.paid)}</td><td class="n">${fmt(r.owing)}</td><td class="n">${fmt(r.oapp * f)}</td></tr>`; }).join('');
+  const ex = S.expenses.filter(e => fom(e.date) === m && us.some(u => u.id === e.unit)).map(e => { const u = unitOf(e.unit), f = factorOf(o.name, u); return `<tr><td>${esc(dFmt(e.date))}</td><td>${esc(unitLabel(u))}</td><td>${esc(e.desc)}</td><td>${esc(e.vendor)}</td><td class="n">${fmt(N0(e.amount) * f)}</td></tr>`; }).join('');
+  const lines = [['Rent collected', p.oapp], ['Less management fee', -p.fee], ['Less GST', -p.gst], ['Less setup fee', -p.setup], ['Less other fees', -p.ofee], ['Less invoices', -p.exp], ['Plus deposit items', p.dep], ['Net before tax', p.net, 1], ['Less non-resident tax withheld', -p.tax], ['Plus balance from last month', p.from], ['Less reserve kept for repairs', -p.reserve], ['Amount to send', p.send, 2], ['Already sent', p.sent]];
+  COPY.ostmt = `Owner statement · ${o.name} · ${mName(m)}\n` + lines.map(l => `${l[0]}: ${fmt(l[1])}`).join('\n');
+  return `<div class="head"><div><h1>Owner statement</h1><p>The monthly statement for one owner, ready to copy into an email.</p></div>
+    <div class="pick"><label>Owner<select id="os" data-ch="owner">${S.owners.map(x => `<option${x.name === o.name ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>${monthSelect('m', m)}</div></div>
+  <article class="stmt"><h2>${esc(o.name)} · ${mName(m)}</h2>
+    <div class="meta small"><div><span class="muted">Email</span><br>${esc(o.email)}</div><div><span class="muted">Payout method</span><br>${esc(o.method)}</div><div><span class="muted">Statement date</span><br>${dFmt(S.settings.reportDate)}</div><div><span class="muted">Status</span><br>${tagFor(p.status)}</div></div>
+    <h3>Rent</h3><div class="scroll"><table class="stack"><thead><tr><th>Unit</th><th>Tenant</th><th class="n">Your share</th><th class="n">Due</th><th class="n">Paid</th><th class="n">Owing to date</th><th class="n">Rent for you</th></tr></thead><tbody>${rent}</tbody></table></div>
+    <h3 style="margin-top:24px">Invoices paid for you</h3>${ex ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Property</th><th>Work</th><th>Vendor</th><th class="n">Your share</th></tr></thead><tbody>${ex}</tbody></table></div>` : '<p class="muted">None this month.</p>'}
+    <h3 style="margin-top:24px">Summary</h3><table class="sum" style="max-width:520px"><tbody>${lines.map(l => `<tr class="${l[2] === 2 ? 'tot' : ''}"><td${l[2] === 1 ? ' style="font-weight:700"' : ''}>${l[0]}</td><td class="n">${fmt(l[1])}</td></tr>`).join('')}</tbody></table>
+    <p style="margin-top:16px"><button class="btn" data-act="copy" data-id="ostmt">Copy summary as text</button></p>
+  </article>`;
+}
+
+// ---------------------------------------------------------------- Tenant statement
+function vTenantStmt() {
+  const li = S.leases[ui.lease] ? ui.lease : S.leases.findIndex(l => leaseInfo(l).status === 'Current');
+  const l = S.leases[li]; if (!l) return '<p>No leases yet.</p>';
+  const rows = R.months.map(m => R.ledger[m][l.unit]).filter(r => r && r.li === li);
+  const first = rows[0] && rows[0].m, last = rows.length ? rows[rows.length - 1].m : null;
+  const u = unitOf(l.unit);
+  const bf = first && first === R.months[0] ? N0(u && u.open) : 0;
+  let run = bf;
+  const lines = rows.map(r => { run += r.due - r.paid; return `<tr><td>${mShort(r.m)}</td><td class="n">${fmt(r.rent)}</td><td class="n">${fmt(r.pet)}</td><td class="n">${fmt(r.othm)}</td><td class="n">${fmt(r.chg)}</td><td class="n">${fmt(r.due)}</td><td class="n">${fmt(r.paid)}</td><td class="n"><b>${fmt(run)}</b></td></tr>`; }).join('');
+  const pays = R.bank.filter(b => b.type === 'Rent' && b.unit === l.unit && first && b.rentMonth >= first && b.rentMonth <= last).map(b => { const x = S.bank[b.i]; return `<tr><td>${esc(dFmt(x.date))}</td><td>${esc(x.desc)}</td><td class="n">${fmt(b.amt)}</td><td>${mShort(b.rentMonth)}</td></tr>`; }).join('');
+  const adj = S.adjustments.filter(a => a.unit === l.unit && first && fom(a.date) >= first && fom(a.date) <= last).map(a => `<tr><td>${esc(dFmt(a.date))}</td><td>${esc(a.kind)}</td><td class="n">${fmt(N0(a.amount))}</td><td>${esc(a.note)}</td></tr>`).join('');
+  const charged = sum(rows, 'due'), paid = sum(rows, 'paid'), end = bf + charged - paid;
+  const deps = S.deposits.filter(x => x.unit === l.unit && x.tenant === l.tenant);
+  const held = sum(deps.filter(x => !x.out), 'amount'), refund = sum(deps.filter(x => depStatus(x) === 'Refund due'), x => N0(x.amount) - N0(x.ded));
+  COPY.tstmt = `Hi ${l.tenant.split(' ')[0]}, here is your rent statement for ${l.unit} (${mShort(first)} to ${mShort(last)}): charged ${fmt(charged)}, paid ${fmt(paid)}, ${end > 0.005 ? 'balance owing ' + fmt(end) : end < -0.005 ? 'paid ahead ' + fmt(-end) : 'nothing owing'}. Thank you!`;
+  return `<div class="head"><div><h1>Tenant statement</h1><p>Charges, payments and balance for one tenancy. Usable as a rent receipt or a balance letter.</p></div>
+    <div class="pick"><label style="min-width:260px">Tenant<select id="ts" data-ch="lease">${S.leases.map((x, i) => `<option value="${i}"${i === li ? ' selected' : ''}>${esc(x.tenant)} · ${esc(x.unit)}${leaseInfo(x).status === 'Past' ? ' (past)' : ''}</option>`).join('')}</select></label></div></div>
+  <article class="stmt"><h2>${esc(l.tenant)} · ${esc(l.unit)}</h2>
+    <div class="meta small"><div><span class="muted">Address</span><br>${esc(unitLabel(u))}</div><div><span class="muted">Lease</span><br>${dFmt(l.start)} to ${dFmt(l.end)}</div><div><span class="muted">Email</span><br>${esc(l.email)}</div><div><span class="muted">Period</span><br>${first ? mShort(first) + ' to ' + mShort(last) : 'No billed months yet'}</div></div>
+    ${rows.length ? `<h3>Month by month</h3><div class="scroll"><table class="stack"><thead><tr><th>Month</th><th class="n">Rent</th><th class="n">Pet fee</th><th class="n">Other monthly</th><th class="n">Extra charges</th><th class="n">Total due</th><th class="n">Paid</th><th class="n">Balance</th></tr></thead><tbody>${lines}</tbody></table></div>` : ''}
+    <h3 style="margin-top:24px">Payments received by bank</h3>${pays ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th><th>For month</th></tr></thead><tbody>${pays}</tbody></table></div>` : '<p class="muted">None.</p>'}
+    <h3 style="margin-top:24px">Cash payments and extra charges</h3>${adj ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Kind</th><th class="n">Amount</th><th>Note</th></tr></thead><tbody>${adj}</tbody></table></div>` : '<p class="muted">None.</p>'}
+    <h3 style="margin-top:24px">Summary</h3><table class="sum" style="max-width:520px"><tbody>
+      <tr><td>Balance brought forward</td><td class="n">${fmt(bf)}</td></tr><tr><td>Charged in this period</td><td class="n">${fmt(charged)}</td></tr><tr><td>Paid in this period</td><td class="n">${fmt(paid)}</td></tr>
+      <tr class="tot"><td>${end < -0.005 ? 'Paid ahead' : 'Balance owing'}</td><td class="n">${fmt(Math.abs(end))}</td></tr>
+      <tr><td>Deposits held</td><td class="n">${fmt(held)}</td></tr>${refund > 0.005 ? `<tr><td class="red">Deposit refund due to tenant</td><td class="n red">${fmt(refund)}</td></tr>` : ''}</tbody></table>
+    <p style="margin-top:16px"><button class="btn" data-act="copy" data-id="tstmt">Copy message to tenant</button></p>
+  </article>`;
+}
+
+// ---------------------------------------------------------------- Fee split
+function vFeeSplit() {
+  const yr = S.settings.reportDate.slice(0, 4), ms = R.months.filter(m => m.startsWith(yr));
+  if (!ms.length) return noMonths();
+  const mg = S.managers.map(x => x.name);
+  const rowOf = m => { const L = Object.values(R.ledger[m]); const o = {m}; mg.forEach(n => o[n] = sum(L.filter(r => r.mgr === n), 'mgrAmt')); o.all = sum(L, 'mgrAmt'); o.brk = sum(L, 'brkAmt'); o.fee = sum(L, 'fee'); o.setup = sum(L, 'setup'); o.ofee = sum(L, 'ofee'); o.kinc = sum(L, 'kinc'); o.gst = sum(L, 'gst'); o.tax = sum(Object.values(R.payouts[m]), 'tax'); return o; };
+  const rows = ms.map(rowOf), T = {}; ['all', 'brk', 'fee', 'setup', 'ofee', 'kinc', 'gst', 'tax', ...mg].forEach(k => T[k] = sum(rows, k));
+  const cols = [...mg.map(n => [n, n]), ['All managers', 'all'], ['Brokerage', 'brk'], ['Management fees', 'fee'], ['Setup fees', 'setup'], ['Other owner fees', 'ofee'], ['Tenant charges kept', 'kinc'], ['GST collected', 'gst'], ['Non-resident tax', 'tax']];
+  const mx = Math.max(1, ...mg.map(n => T[n]), T.brk);
+  const bars = [...mg.map(n => [n, T[n], '']), ['Brokerage', T.brk, 'red']].map(b => `<div class="r"><span>${esc(b[0])}</span><div class="t"><i class="${b[2]}" style="width:${(b[1] / mx * 100).toFixed(1)}%"></i></div><span class="n">${fmt0(b[1])}</span></div>`).join('');
+  return `<div class="head"><div><h1>Fee split ${yr}</h1><p>Each manager's share of the management fee on their units, plus setup fees and their part of owner fees. The brokerage keeps the rest. GST and non-resident tax are remitted, not income.</p></div></div>
+  <div class="bars" style="max-width:720px;margin-bottom:28px">${bars}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Month</th>${cols.map(c => `<th class="n">${esc(c[0])}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(r => `<tr><td>${mShort(r.m)}</td>${cols.map(c => `<td class="n">${fmt(r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody>
+  <tfoot><tr><td>Year</td>${cols.map(c => `<td class="n">${fmt(T[c[1]])}</td>`).join('')}</tr></tfoot></table></div>`;
+}
+
+// ---------------------------------------------------------------- Records (generic)
+const OPT = {units: () => S.units.map(u => u.id), owners: () => S.owners.map(o => o.name), owners0: () => ['', ...S.owners.map(o => o.name)], mgrs: () => S.managers.map(x => x.name), feeTypes: () => S.feeTypes.map(f => f.name), yn: () => ['No', 'Yes'], dep: () => ['Security', 'Pet'], kind: () => ['Charge', 'Payment'], to: () => ['', 'Owner', 'Company'], cats: () => CATS, who: () => WHO};
+const REC = {
+  leases: {t: 'Leases', d: 'Every tenancy, past and present. The move-out date stops the rent; the lease end date only triggers the renewal alert. A rent increase is a move-out on the old row and a new row.',
+    c: [['unit', 'Unit', 'units'], ['tenant', 'Tenant'], ['email', 'Email', 'text', 1], ['payer', 'Other payer', 'text', 1], ['rent', 'Rent', '$'], ['pet', 'Pet fee', '$'], ['other', 'Other monthly', '$'], ['start', 'Lease start', 'date'], ['end', 'Lease end', 'date'], ['out', 'Move-out', 'date']],
+    x: [['Status', r => tagFor(leaseInfo(r).status)], ['Alert', r => { const i = leaseInfo(r); return i.overlap ? tagFor('Overlap') : i.alert ? tagFor(i.alert) : ''; }]]},
+  deposits: {t: 'Deposits', d: 'Security and pet deposits, kept apart from rent. A bank row with the same date and amount is treated as a deposit, not rent.',
+    c: [['unit', 'Unit', 'units'], ['tenant', 'Tenant'], ['type', 'Type', 'dep'], ['amount', 'Amount', '$'], ['recv', 'Received', 'date'], ['out', 'Move-out', 'date'], ['ded', 'Deductions', '$'], ['notes', 'Deduction notes', 'text', 1], ['refund', 'Refund date', 'date']],
+    x: [['Refund', r => r.out ? fmt(N0(r.amount) - N0(r.ded)) : ''], ['Status', r => tagFor(depStatus(r))]]},
+  expenses: {t: 'Expenses', d: 'Repair and maintenance invoices, taken off the owner\'s payout in the invoice month and shared by co-owners.',
+    c: [['date', 'Invoice date', 'date'], ['unit', 'Unit', 'units'], ['vendor', 'Vendor'], ['desc', 'Work'], ['cat', 'Category', 'cats'], ['amount', 'Amount', '$'], ['inv', 'Invoice no', 'text', 1]],
+    x: [['Owner', r => esc((unitOf(r.unit) || {}).owner || '')]]},
+  adjustments: {t: 'Adjustments', d: 'Charge = an extra amount the tenant owes, such as a late fee or a lost key. Payment = cash or a cheque received outside the bank. "Goes to" says who keeps a charge.',
+    c: [['date', 'Date', 'date'], ['unit', 'Unit', 'units'], ['kind', 'Kind', 'kind'], ['amount', 'Amount', '$'], ['to', 'Goes to', 'to'], ['note', 'Note']]},
+  'owner-fees': {k: 'ownerFees', t: 'Owner fees', d: 'Fees charged to an owner besides the monthly management fee: leasing, renewal, inspection. GST and the split follow the fee type.',
+    c: [['date', 'Date', 'date'], ['unit', 'Unit', 'units'], ['type', 'Fee type', 'feeTypes'], ['amount', 'Amount', '$'], ['note', 'Note', 'text', 1]],
+    x: [['Owner', r => esc((unitOf(r.unit) || {}).owner || '')], ['GST', r => { const f = S.feeTypes.find(x => x.name === r.type); return fmt(f && f.gst === 'Yes' ? r2(N0(r.amount) * N0(S.settings.gst)) : 0); }]]},
+  'payout-log': {k: 'payLog', t: 'Payout log', d: 'One row each time an owner is paid. A negative amount means the owner paid you back.',
+    c: [['date', 'Date sent', 'date'], ['month', 'For month', 'month'], ['owner', 'Owner', 'owners'], ['amount', 'Amount', '$'], ['ref', 'e-Transfer ref'], ['note', 'Note', 'text', 1]]},
+  units: {t: 'Units', d: 'One row per rentable unit, with its owner, manager and fee rate. Co-owners take their share of everything.',
+    c: [['id', 'Unit ID'], ['addr', 'Address'], ['unit', 'Unit'], ['type', 'Type', 'text', 1], ['owner', 'Owner', 'owners'], ['mgr', 'Manager', 'mgrs'], ['rate', 'Fee rate', '%'], ['start', 'Managed from', 'date'], ['setup', 'Setup fee', '$'], ['open', 'Opening balance', '$', 1], ['shareOvr', 'Manager share override', '%', 1], ['co2', 'Co-owner 2', 'owners0', 1], ['s2', 'Co-owner 2 share', '%', 1], ['co3', 'Co-owner 3', 'owners0', 1], ['s3', 'Co-owner 3 share', '%', 1]],
+    x: [['Tenant', r => { const m = curMonth(); const x = m && R.ledger[m][r.id]; return esc(x && x.tenant || ''); }], ['Status', r => { const m = curMonth(); const x = m && R.ledger[m][r.id]; return x ? tagFor(x.status) : ''; }]]},
+  owners: {t: 'Owners', d: 'One row per owner. The reserve is held back for repairs; owners living outside Canada have non-resident tax withheld.',
+    c: [['name', 'Owner'], ['email', 'Email'], ['phone', 'Phone', 'text', 1], ['method', 'Payout method'], ['open', 'Opening balance', '$', 1], ['reserve', 'Reserve', '$'], ['nonres', 'Lives outside Canada', 'yn'], ['nr6', 'NR6 approved', 'yn']]},
+  'fee-types': {k: 'feeTypes', t: 'Fee types', d: 'The extra fees charged to owners, whether GST applies, and who gets them.',
+    c: [['name', 'Fee type'], ['amount', 'Usual amount', '$'], ['gst', 'GST applies', 'yn'], ['who', 'Who gets it', 'who']]},
+};
+function cell(v, ty) { if (v === null || v === undefined || v === '') return ''; if (ty === '$') return fmt(N0(v)); if (ty === '%') return pct(v); if (ty === 'date') return esc(dFmt(v)); if (ty === 'month') return mShort(v); return esc(v); }
+function field(c, v, name) {
+  const [k, lab, ty = 'text'] = c, id = `f_${name}_${k}`;
+  if (OPT[ty]) return `<label>${lab}<select id="${id}" name="${k}">${OPT[ty]().map(o => `<option value="${esc(o)}"${String(v ?? '') === String(o) ? ' selected' : ''}>${esc(o || '—')}</option>`).join('')}</select></label>`;
+  const t = ty === '$' || ty === '%' ? 'number' : ty === 'date' || ty === 'month' ? ty : 'text';
+  const val = ty === '%' && v !== null && v !== undefined && v !== '' ? Math.round(v * 1e6) / 1e4 : (v ?? '');
+  return `<label>${lab}${ty === '%' ? ' (%)' : ''}<input id="${id}" name="${k}" type="${t}"${t === 'number' ? ' step="0.01"' : ''} value="${esc(val)}"${c === REC[name].c[0] ? ' required' : ''}></label>`;
+}
+function vRec(name) {
+  const T = REC[name], arr = S[T.k || name], ed = ui.edit && ui.edit.t === name ? ui.edit.i : -1, cur = ed >= 0 ? arr[ed] : {};
+  const shown = T.c.filter(c => !c[3]), x = T.x || [];
+  const body = arr.map((r, i) => `<tr${i === ed ? ' style="background:var(--soft)"' : ''}>${shown.map(c => `<td class="${c[2] === '$' || c[2] === '%' ? 'n' : ''}">${cell(r[c[0]], c[2])}</td>`).join('')}${x.map(f => `<td>${f[1](r)}</td>`).join('')}
+    <td><div style="display:flex;gap:6px"><button class="btn s" data-act="edit" data-t="${name}" data-i="${i}">Edit</button><button class="btn s" data-act="del" data-t="${name}" data-i="${i}">Delete</button></div></td></tr>`).join('');
+  return `<div class="head"><div><h1>${T.t}</h1><p>${T.d}</p></div></div>
+  <form class="form" data-form="rec" data-t="${name}">${T.c.map(c => field(c, cur[c[0]], name)).join('')}
+    <div class="act"><button class="btn p">${ed >= 0 ? 'Save changes' : 'Add row'}</button>${ed >= 0 ? '<button type="button" class="btn" data-act="cancel">Cancel</button>' : ''}</div></form>
+  <div class="scroll"><table class="stack"><thead><tr>${shown.map(c => `<th class="${c[2] === '$' || c[2] === '%' ? 'n' : ''}">${c[1]}</th>`).join('')}${x.map(f => `<th>${f[0]}</th>`).join('')}<th></th></tr></thead><tbody>${body || `<tr><td colspan="${shown.length + x.length + 1}">No rows yet.</td></tr>`}</tbody></table></div>`;
+}
+
+// ---------------------------------------------------------------- Rules
+const SETS = [
+  ['reportDate', 'Today in the demo', 'date', 'Screens are calculated up to this date. In real use it is the actual date.'],
+  ['booksStart', 'Books start', 'month', 'The first month tracked.'],
+  ['feeBasis', 'Management fee charged on', ['Collected rent', 'Rent due'], 'Collected rent includes partial and late rent when it arrives.'],
+  ['feeOnOther', 'Fee on pet fees and other monthly charges', ['No', 'Yes'], ''],
+  ['otherTo', 'Parking, storage and other monthly charges go to', ['Owner', 'Company'], ''],
+  ['splitTenant', 'Share company-kept tenant charges with managers', ['No', 'Yes'], 'For late fees kept by the company.'],
+  ['prepaidMode', 'Prepaid rent paid to the owner', ['Month by month', 'All at once'], ''],
+  ['depositHolder', 'Security deposits held by', ['Company', 'Owner'], ''],
+  ['prorate', 'Prorate rent for partial months', ['No', 'Yes'], ''],
+  ['vacancyFee', 'Monthly fee when a unit is empty', '$', ''],
+  ['gst', 'GST rate', '%', ''],
+  ['nrRate', 'Non-resident tax rate', '%', 'On gross rent, or on net rent with an approved NR6.'],
+  ['mgrShare', 'Default manager share', '%', 'Used when a manager has no share below.'],
+  ['alertDays', 'Lease alert, days before end', 'int', ''],
+  ['earlyDay', 'Early payment day', 'int', 'Payments on or after this day count as next month\'s rent.'],
+];
+function vRules() {
+  const st = S.settings;
+  const ctl = ([k, lab, ty, note]) => {
+    const id = 'set_' + k, v = st[k];
+    const input = Array.isArray(ty) ? `<select id="${id}" data-ch="set" data-k="${k}" data-ty="sel">${ty.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>`
+      : `<input id="${id}" data-ch="set" data-k="${k}" data-ty="${ty}" type="${ty === 'date' || ty === 'month' ? ty : 'number'}" ${ty === '$' || ty === '%' ? 'step="0.01"' : ''} value="${esc(ty === '%' ? Math.round(v * 1e6) / 1e4 : v)}">`;
+    return `<label>${lab}${ty === '%' ? ' (%)' : ''}${input}${note ? `<span class="small" style="display:block;margin-top:4px">${note}</span>` : ''}</label>`;
+  };
+  return `<div class="head"><div><h1>Rules</h1><p>Every business rule is a switch. Change one and every month, payout and statement recalculates, including past months.</p></div></div>
+  <div class="form" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))">${SETS.map(ctl).join('')}</div>
+  <h2>Property managers</h2><p>Each manager's share of the management fee on their units. The brokerage keeps the rest.</p>
+  <div class="form" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">${S.managers.map((x, i) => `<label>Manager ${i + 1}<input id="mg_n${i}" data-ch="mgr" data-i="${i}" data-f="name" value="${esc(x.name)}"></label><label>Share (%)<input id="mg_s${i}" type="number" step="0.5" data-ch="mgr" data-i="${i}" data-f="share" value="${Math.round(x.share * 1e4) / 100}"></label>`).join('')}</div>
+  <p class="note">Fee types for leasing, renewal and inspection fees are under <a href="#fee-types">Fee types</a>.</p>`;
+}
+
+// ---------------------------------------------------------------- render + routing
+const VIEWS = {overview: vOverview, bank: vBank, payouts: vPayouts, 'owner-statement': vOwnerStmt, 'tenant-statement': vTenantStmt, 'fee-split': vFeeSplit, rules: vRules};
+const route = () => { const h = location.hash.slice(1); return VIEWS[h] || REC[h] ? h : 'overview'; };
+let lastRoute = null;
+function render() {
+  const r = route(), main = document.getElementById('main');
+  let html;
+  try { html = VIEWS[r] ? VIEWS[r]() : vRec(r); } catch (e) { html = `<div class="empty"><h2>Something in the data stopped this screen</h2><p>${esc(e.message)}</p><p><button class="btn" data-act="undo">Undo last change</button></p></div>`; }
+  main.innerHTML = html + '';
+  const how = document.getElementById('how'); if (how) how.hidden = r !== 'overview';
+  document.querySelectorAll('#nav a').forEach(a => { if (a.getAttribute('href') === '#' + r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.getElementById('undo').disabled = !hist.length;
+  if (r !== lastRoute) { if (lastRoute !== null) { window.scrollTo(0, 0); const a = document.querySelector('#nav a[aria-current]'); if (a) a.scrollIntoView({block: 'nearest', inline: 'nearest'}); } lastRoute = r; }
+}
+document.body.insertAdjacentHTML('beforeend', HOW.replace('<section class="how">', '<section class="how" id="how">'));
+
+const num = v => v === '' || v === null ? null : +v;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, i = +b.dataset.i;
+  if (a === 'undo') { if (hist.length) { S = JSON.parse(hist.pop()); recalc(); } }
+  else if (a === 'reset') {
+    if (!ui.resetArm) { ui.resetArm = true; b.textContent = 'Click again to reset'; setTimeout(() => { ui.resetArm = false; b.textContent = 'Reset demo'; }, 3000); return; }
+    ui.resetArm = false; b.textContent = 'Reset demo'; change(s => Object.assign(s, clone(SEED)));
+  }
+  else if (a === 'del') { const t = b.dataset.t, arr = t === 'bank' ? 'bank' : (REC[t].k || t); ui.edit = null; change(s => s[arr].splice(i, 1)); }
+  else if (a === 'edit') { ui.edit = {t: b.dataset.t, i}; render(); document.querySelector('form.form input, form.form select')?.focus(); }
+  else if (a === 'cancel') { ui.edit = null; render(); }
+  else if (a === 'notrent') change(s => s.bank[i].typeOvr = 'Other');
+  else if (a === 'isrent') change(s => s.bank[i].typeOvr = null);
+  else if (a === 'recpay') { const m = curMonth(), o = b.dataset.o, p = R.payouts[m][o]; const n = S.payLog.length + 1; change(s => s.payLog.push({date: today(), month: m, owner: o, amount: r2(p.still), ref: 'ET-' + m.slice(5) + pad(n), note: 'Recorded in demo'})); }
+  else if (a === 'tenant') { e.preventDefault(); ui.lease = +b.dataset.li; location.hash = 'tenant-statement'; render(); }
+  else if (a === 'owner') { e.preventDefault(); ui.owner = b.dataset.o; location.hash = 'owner-statement'; render(); }
+  else if (a === 'copy') {
+    const t = COPY[b.dataset.id] || '';
+    const done = ok => { const old = b.textContent; b.textContent = ok ? 'Copied' : 'Copy blocked here'; setTimeout(() => b.textContent = old, 1500); };
+    try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+  }
+});
+document.addEventListener('change', e => {
+  const c = e.target.closest('[data-ch]'); if (!c) return;
+  const k = c.dataset.ch, v = c.value;
+  if (k === 'month') { ui.month = v; render(); }
+  else if (k === 'owner') { ui.owner = v; render(); }
+  else if (k === 'lease') { ui.lease = +v; render(); }
+  else if (k === 'bankMonth') { ui.bankMonth = v; render(); }
+  else if (k === 'bankUnit') change(s => s.bank[+c.dataset.i].unitOvr = v || null);
+  else if (k === 'set') {
+    const ty = c.dataset.ty; if ((ty === 'date' || ty === 'month') && !v) return;
+    const val = ty === '%' ? N0(v) / 100 : ty === '$' || ty === 'int' ? N0(v) : v;
+    change(s => s.settings[c.dataset.k] = val);
+  }
+  else if (k === 'mgr') {
+    const i = +c.dataset.i, f = c.dataset.f;
+    change(s => { if (f === 'share') s.managers[i].share = N0(v) / 100; else { const old = s.managers[i].name; s.managers[i].name = v; s.units.forEach(u => { if (u.mgr === old) u.mgr = v; }); } });
+  }
+});
+const parseDate = t => { t = t.trim(); let m; if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`; if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${m[3]}-${pad(m[1])}-${pad(m[2])}`; return null; };
+document.addEventListener('submit', e => {
+  const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault();
+  const kind = f.dataset.form, fd = new FormData(f);
+  if (kind === 'bankAdd') {
+    const row = {date: fd.get('date'), desc: String(fd.get('desc')).trim(), inAmt: num(fd.get('inAmt')), outAmt: num(fd.get('outAmt')), unitOvr: null, monthOvr: null, typeOvr: null};
+    if (!row.date || !row.desc || (!row.inAmt && !row.outAmt)) return;
+    ui.bankMonth = 'all'; change(s => s.bank.push(row));
+  } else if (kind === 'bankPaste') {
+    const rows = [], bad = [];
+    String(fd.get('paste')).split(/\r?\n/).filter(x => x.trim()).forEach(line => {
+      const p = line.includes('\t') ? line.split('\t') : line.split(',');
+      const d = parseDate(p[0] || ''), amt = +String(p[p.length - 1]).replace(/[$\s,]/g, ''), desc = p.slice(1, -1).join(',').trim();
+      if (d && desc && isFinite(amt) && amt) rows.push({date: d, desc, inAmt: amt > 0 ? amt : null, outAmt: amt < 0 ? -amt : null, unitOvr: null, monthOvr: null, typeOvr: null}); else bad.push(line);
+    });
+    if (rows.length) { ui.bankMonth = 'all'; change(s => s.bank.push(...rows)); }
+    const msg = document.getElementById('pasteMsg'); if (msg) msg.textContent = `${rows.length} added${bad.length ? `, ${bad.length} line${bad.length > 1 ? 's' : ''} not understood` : ''}.`;
+  } else if (kind === 'rec') {
+    const name = f.dataset.t, T = REC[name], arrK = T.k || name, o = {};
+    for (const [k, , ty] of T.c) { const v = fd.get(k); o[k] = ty === '$' ? num(v) : ty === '%' ? (v === '' ? null : N0(v) / 100) : (v === '' ? null : v); }
+    const ed = ui.edit && ui.edit.t === name ? ui.edit.i : -1; ui.edit = null;
+    change(s => { if (ed >= 0) s[arrK][ed] = Object.assign({}, s[arrK][ed], o); else s[arrK].push(o); });
+  }
+});
+window.addEventListener('hashchange', () => { ui.edit = null; render(); });
+S = load();
+if (!S || !S.settings || !Array.isArray(S.units)) S = clone(SEED);
+R = compute(S); render();
+}
+</script>
+</body>
+</html>
